@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate YT Queue Master V11.0 | Professional Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&family=Noto+Sans+Thai:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* =========================================
+           1. CSS CUSTOM PROPERTIES & BASE SETUP
+           ========================================= */
+        :root {
+            --primary: #3b82f6;
+            --secondary: #10b981;
+            --dark-bg: #030712;
+            --glass-bg: rgba(17, 24, 39, 0.75);
+            --glass-border: rgba(255, 255, 255, 0.08);
+        }
+
+        body { 
+            font-family: 'Plus Jakarta Sans', 'Noto Sans Thai', sans-serif; 
+            background-color: var(--dark-bg); 
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.15) 0px, transparent 50%);
+            background-attachment: fixed;
+            color: #f3f4f6;
+            overflow-x: hidden;
+        }
+
+        /* =========================================
+           2. GLASSMORPHISM & UI COMPONENTS
+           ========================================= */
+        .glass { 
+            background: var(--glass-bg); 
+            backdrop-filter: blur(16px); 
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border); 
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .glass-hover:hover {
+            background: rgba(31, 41, 55, 0.85);
+            border-color: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #111827; }
+        ::-webkit-scrollbar-thumb { background: #374151; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #4b5563; }
+
+        /* =========================================
+           3. ANIMATIONS (KEYFRAMES)
+           ========================================= */
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(50px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 15px rgba(16, 185, 129, 0.2); }
+            50% { box-shadow: 0 0 25px rgba(16, 185, 129, 0.5); }
+        }
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* =========================================
+           NEW: TIMECODE TRIMMER ANIMATIONS
+           ========================================= */
+        @keyframes trimmerReveal {
+            from { opacity: 0; transform: translateY(-8px) scaleY(0.95); }
+            to { opacity: 1; transform: translateY(0) scaleY(1); }
+        }
+        @keyframes scissorBounce {
+            0%, 100% { transform: rotate(-15deg) scale(1); }
+            50% { transform: rotate(15deg) scale(1.1); }
+        }
+
+        .animate-item { animation: slideUpFade 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .toast-enter { animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .glow-active { animation: pulseGlow 2s infinite; }
+        
+        /* Loader Spinner */
+        .loader-ring {
+            display: inline-block; width: 20px; height: 20px;
+            border: 3px solid rgba(255,255,255,0.3); border-radius: 50%;
+            border-top-color: #fff; animation: spinSlow 1s ease-in-out infinite;
+        }
+
+        /* =========================================
+           TIMECODE TRIMMER STYLES
+           ========================================= */
+        .trimmer-panel {
+            transform-origin: top center;
+            animation: trimmerReveal 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Toggle Switch สำหรับ Enable/Disable Trimmer */
+        .trim-toggle {
+            position: relative;
+            display: inline-block;
+            width: 42px;
+            height: 24px;
+        }
+        .trim-toggle input { opacity: 0; width: 0; height: 0; }
+        .trim-toggle .slider {
+            position: absolute; cursor: pointer;
+            inset: 0; background: #374151; border-radius: 24px;
+            transition: 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            border: 1px solid #4b5563;
+        }
+        .trim-toggle .slider:before {
+            position: absolute; content: "";
+            height: 18px; width: 18px; left: 2px; bottom: 2px;
+            background: white; border-radius: 50%;
+            transition: 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+        }
+        .trim-toggle input:checked + .slider { background: #f59e0b; border-color: #d97706; }
+        .trim-toggle input:checked + .slider:before { transform: translateX(18px); }
+
+        /* Timecode Input Fields */
+        .timecode-input {
+            background: #111827;
+            border: 1px solid #374151;
+            border-radius: 10px;
+            color: #fbbf24;
+            font-family: 'Courier New', monospace;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-align: center;
+            padding: 10px 8px;
+            width: 100%;
+            transition: all 0.2s;
+            outline: none;
+        }
+        .timecode-input::placeholder {
+            color: #4b5563;
+            letter-spacing: 1px;
+            font-weight: 400;
+        }
+        .timecode-input:focus {
+            border-color: #f59e0b;
+            background: #1a2236;
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
+        }
+        .timecode-input.disabled-input {
+            opacity: 0.35;
+            pointer-events: none;
+        }
+
+        /* Trim preview bar */
+        .trim-bar-track {
+            position: relative;
+            height: 6px;
+            background: #1f2937;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 1px solid #374151;
+        }
+        .trim-bar-fill {
+            position: absolute;
+            height: 100%;
+            background: linear-gradient(90deg, #f59e0b, #fbbf24);
+            border-radius: 6px;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* =========================================
+           4. TOAST NOTIFICATIONS CONTAINER
+           ========================================= */
+        #toastContainer {
+            position: fixed; bottom: 24px; right: 24px;
+            z-index: 9999; display: flex; flex-direction: column; gap: 12px;
+        }
+        .toast {
+            min-width: 300px; padding: 16px 20px; border-radius: 12px;
+            display: flex; align-items: center; gap: 12px;
+            background: rgba(17, 24, 39, 0.95); border: 1px solid #374151;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+            color: white; font-weight: 500; font-size: 14px;
+        }
+        .toast.success { border-left: 4px solid #10b981; }
+        .toast.error { border-left: 4px solid #ef4444; }
+        .toast.info { border-left: 4px solid #3b82f6; }
+        .toast.warning { border-left: 4px solid #f59e0b; }
+
+        /* Premiere Pro Badge */
+        .premiere-badge {
+            background: linear-gradient(135deg, #9333ea 0%, #c026d3 100%);
+            border: 1px solid #a855f7;
+            box-shadow: 0 0 10px rgba(147, 51, 234, 0.3);
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8 lg:p-12">
+
+    <div class="max-w-7xl mx-auto">
+        
+        <header class="flex flex-col md:flex-row justify-between items-center mb-12 gap-6">
+            <div class="flex items-center gap-4">
+                <div class="w-14 h-14 bg-gradient-to-br from-blue-600 to-emerald-500 rounded-2xl flex items-center justify-center shadow-lg shadow-blue-500/30">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-4xl font-extrabold tracking-tight bg-gradient-to-r from-white via-blue-100 to-emerald-200 bg-clip-text text-transparent">
+                        YT MASTER V11
+                    </h1>
+                    <p class="text-gray-400 text-sm mt-1 font-medium tracking-wide">PROFESSIONAL ADOBE PREMIERE COMPATIBLE</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-6 glass px-6 py-3 rounded-2xl">
+                <div class="text-right hidden sm:block">
+                    <span class="text-[10px] text-gray-500 font-bold tracking-widest block mb-1">SYSTEM CORE</span>
+                    <div class="flex items-center gap-2 text-emerald-400 font-bold text-sm">
+                        <div class="w-2.5 h-2.5 bg-emerald-500 rounded-full animate-pulse shadow-[0_0_8px_#10b981]"></div> 
+                        ONLINE & READY
+                    </div>
+                </div>
+                <div class="w-px h-8 bg-gray-700 hidden sm:block"></div>
+                <button onclick="uiManager.clearCompletedTasks()" class="text-xs font-bold text-gray-400 hover:text-white transition-colors flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                    CLEANUP
+                </button>
+            </div>
+        </header>
+
+        <div class="glass p-3 rounded-[2rem] mb-12 flex flex-col sm:flex-row gap-3 relative z-10 transition-all duration-300 focus-within:shadow-[0_0_30px_rgba(59,130,246,0.3)] focus-within:border-blue-500/50">
+            <div class="pl-5 flex items-center justify-center text-gray-500 hidden sm:flex">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                </svg>
+            </div>
+            <input type="text" id="urlInput" placeholder="วางลิงก์ YouTube เดี่ยวๆ หรือแบบ Playlist ได้เลย..." 
+                class="bg-transparent flex-1 px-4 py-4 outline-none text-lg text-white placeholder-gray-500 w-full"
+                autocomplete="off" spellcheck="false">
+            
+            <button onclick="appController.handleFetchInfo()" id="fetchBtn" class="bg-white hover:bg-gray-200 text-black px-10 py-4 rounded-[1.5rem] font-bold text-lg transition-all transform active:scale-95 flex items-center justify-center gap-2 min-w-[160px]">
+                <span id="fetchBtnText">วิเคราะห์ลิงก์</span>
+                <svg id="fetchBtnIcon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd" />
+                </svg>
+                <div id="fetchBtnSpinner" class="hidden loader-ring border-black border-top-transparent"></div>
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <div class="lg:col-span-4 space-y-6">
+                
+                <div id="welcomeState" class="glass p-10 rounded-3xl text-center border-dashed border-2 border-gray-700/50">
+                    <div class="w-20 h-20 bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-6">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-300 mb-2">พร้อมรับคำสั่ง</h3>
+                    <p class="text-sm text-gray-500">วางลิงก์ด้านบนเพื่อดึงข้อมูลวิดีโอ หรือ Playlist<br>รองรับ 4K + Adobe Premiere Pro</p>
+                    
+                    <!-- Adobe Premiere Compatible Badge -->
+                    <div class="mt-6 inline-flex items-center gap-2 premiere-badge px-4 py-2 rounded-lg text-white text-xs font-bold">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z" />
+                        </svg>
+                        ADOBE PREMIERE COMPATIBLE
+                    </div>
+                </div>
+
+                <div id="previewArea" class="hidden animate-item">
+                    <div class="glass p-6 rounded-3xl relative overflow-hidden group">
+                        <div class="absolute -top-20 -right-20 w-40 h-40 bg-blue-500/20 rounded-full blur-3xl"></div>
+                        
+                        <div class="relative rounded-2xl overflow-hidden mb-6 shadow-2xl shadow-black/50 aspect-video bg-gray-900 border border-gray-700 flex items-center justify-center">
+                            <img id="pThumb" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" alt="Thumbnail">
+                            <div class="absolute inset-0 bg-gradient-to-t from-gray-900 via-transparent to-transparent opacity-80"></div>
+                            <div class="absolute bottom-3 left-4 flex items-center gap-2">
+                                <span id="badgeType" class="bg-red-600 text-white text-[10px] font-bold px-2 py-1 rounded uppercase shadow-md">YOUTUBE</span>
+                            </div>
+                        </div>
+
+                        <h3 id="pTitle" class="font-extrabold text-lg leading-tight mb-2 line-clamp-2 text-white"></h3>
+                        <div class="flex items-center gap-2 mb-6">
+                            <div class="w-6 h-6 bg-gray-700 rounded-full flex items-center justify-center">
+                                <svg class="w-3 h-3 text-gray-300" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path></svg>
+                            </div>
+                            <p id="pUploader" class="text-sm text-gray-400 font-medium truncate"></p>
+                        </div>
+                        
+                        <div class="space-y-4 relative z-10">
+                            <!-- FORMAT SELECTOR -->
+                            <div class="bg-gray-900/50 p-4 rounded-2xl border border-gray-800">
+                                <label class="text-[10px] font-bold text-gray-500 tracking-wider mb-2 block">OUTPUT FORMAT</label>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="formatRadio" value="mp4" class="peer sr-only" checked onchange="appController.toggleFormat('mp4')">
+                                        <div class="text-center py-3 rounded-xl border border-gray-700 bg-gray-800 text-gray-400 peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-500 transition-all font-semibold text-sm">
+                                            🎬 MP4 Video
+                                        </div>
+                                    </label>
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="formatRadio" value="mp3" class="peer sr-only" onchange="appController.toggleFormat('mp3')">
+                                        <div class="text-center py-3 rounded-xl border border-gray-700 bg-gray-800 text-gray-400 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-500 transition-all font-semibold text-sm">
+                                            🎵 MP3 Audio
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- RESOLUTION SELECTOR -->
+                            <div id="resWrapper" class="bg-gray-900/50 p-4 rounded-2xl border border-gray-800 transition-all">
+                                <label class="text-[10px] font-bold text-gray-500 tracking-wider mb-2 block">QUALITY / RESOLUTION</label>
+                                <div class="relative">
+                                    <select id="pRes" class="w-full bg-gray-800 py-3 pl-4 pr-10 rounded-xl border border-gray-700 text-white outline-none appearance-none font-medium cursor-pointer hover:border-gray-600 transition-colors">
+                                    </select>
+                                    <div class="absolute inset-y-0 right-0 flex items-center px-4 pointer-events-none text-gray-400">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                    </div>
+                                </div>
+                                <p id="playlistQualityNote" class="hidden text-[10px] text-emerald-400 mt-2">* โหมด Playlist จะเลือกคุณภาพสูงสุดให้อัตโนมัติ</p>
+                                
+                                <!-- Premiere Pro Info Badge -->
+                                <div id="premiereInfo" class="mt-3 bg-purple-500/10 border border-purple-500/30 rounded-lg p-2.5 flex items-center gap-2">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-purple-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    <p class="text-[10px] text-purple-300 leading-relaxed">
+                                        <span class="font-bold">H.264 High Profile + AAC-LC</span><br>
+                                        รองรับ Adobe Premiere Pro / DaVinci Resolve
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- ✂️ TIMECODE TRIMMER PANEL -->
+                            <div id="trimmerSection" class="bg-gray-900/50 rounded-2xl border border-gray-800 overflow-hidden transition-all duration-300">
+                                <!-- Header / Toggle Row -->
+                                <div class="flex items-center justify-between p-4 cursor-pointer" onclick="trimmerController.toggle()">
+                                    <div class="flex items-center gap-3">
+                                        <!-- Scissors Icon -->
+                                        <div id="trimmerIcon" class="w-8 h-8 bg-gray-800 rounded-lg flex items-center justify-center border border-gray-700 transition-all duration-300">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z" />
+                                            </svg>
+                                        </div>
+                                        <div>
+                                            <p class="text-[10px] font-bold text-gray-500 tracking-wider">TIMECODE TRIMMER</p>
+                                            <p id="trimmerStatusText" class="text-xs text-gray-500 mt-0.5">ตัดเฉพาะส่วนที่ต้องการ</p>
+                                        </div>
+                                    </div>
+                                    <!-- Toggle Switch -->
+                                    <label class="trim-toggle" onclick="event.stopPropagation()">
+                                        <input type="checkbox" id="trimToggleCheckbox" onchange="trimmerController.onToggleChange(this.checked)">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+
+                                <!-- Collapsible Body -->
+                                <div id="trimmerBody" class="hidden">
+                                    <div class="px-4 pb-4 trimmer-panel">
+                                        <!-- Divider -->
+                                        <div class="border-t border-gray-800 mb-4"></div>
+
+                                        <!-- Time Inputs Row -->
+                                        <div class="grid grid-cols-2 gap-3 mb-4">
+                                            <!-- Start Time -->
+                                            <div>
+                                                <div class="flex items-center gap-1.5 mb-2">
+                                                    <div class="w-2 h-2 bg-emerald-500 rounded-full"></div>
+                                                    <label class="text-[10px] font-bold text-gray-500 tracking-wider">เริ่มที่</label>
+                                                </div>
+                                                <input 
+                                                    type="text" 
+                                                    id="trimStart" 
+                                                    class="timecode-input" 
+                                                    placeholder="0:00"
+                                                    maxlength="8"
+                                                    oninput="trimmerController.onInputChange()"
+                                                    onblur="trimmerController.formatInput(this)"
+                                                >
+                                            </div>
+                                            <!-- End Time -->
+                                            <div>
+                                                <div class="flex items-center gap-1.5 mb-2">
+                                                    <div class="w-2 h-2 bg-red-500 rounded-full"></div>
+                                                    <label class="text-[10px] font-bold text-gray-500 tracking-wider">สิ้นสุดที่</label>
+                                                </div>
+                                                <input 
+                                                    type="text" 
+                                                    id="trimEnd" 
+                                                    class="timecode-input" 
+                                                    placeholder="2:00"
+                                                    maxlength="8"
+                                                    oninput="trimmerController.onInputChange()"
+                                                    onblur="trimmerController.formatInput(this)"
+                                                >
+                                            </div>
+                                        </div>
+
+                                        <!-- Visual Trim Bar -->
+                                        <div class="mb-3">
+                                            <div class="trim-bar-track">
+                                                <div id="trimBarFill" class="trim-bar-fill" style="left: 0%; width: 30%;"></div>
+                                            </div>
+                                            <div class="flex justify-between mt-1.5">
+                                                <span class="text-[10px] text-gray-600">00:00</span>
+                                                <span id="trimDurationLabel" class="text-[10px] text-amber-400 font-mono font-bold">— ยังไม่ได้ระบุช่วงเวลา —</span>
+                                                <span class="text-[10px] text-gray-600">END</span>
+                                            </div>
+                                        </div>
+
+                                        <!-- Info Box -->
+                                        <div class="bg-amber-500/8 border border-amber-500/20 rounded-xl p-3 flex gap-2.5">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-amber-400 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                            </svg>
+                                            <div class="text-[10px] text-amber-300/80 leading-relaxed">
+                                                พิมพ์เวลาในรูปแบบ <span class="font-mono font-bold text-amber-300">MM:SS</span> หรือ <span class="font-mono font-bold text-amber-300">H:MM:SS</span><br>
+                                                ทิ้งไว้ว่างเปล่าหากไม่ต้องการตัดด้านนั้น — ระบบใช้ FFmpeg ตัดให้แม่นยำ
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- ADD TO QUEUE BUTTON -->
+                            <button id="queueActionBtn" onclick="appController.handleAddToQueue()" class="w-full bg-gradient-to-r from-blue-600 to-blue-500 py-4 rounded-2xl font-black text-lg hover:from-blue-500 hover:to-blue-400 transition-all transform active:scale-95 shadow-[0_10px_20px_rgba(37,99,235,0.3)] flex items-center justify-center gap-3">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                                </svg>
+                                เพิ่มลงคิวเลย
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-8">
+                <div class="glass p-8 rounded-3xl min-h-[500px]">
+                    <div class="flex justify-between items-end mb-8 border-b border-gray-800 pb-4">
+                        <div>
+                            <h2 class="text-2xl font-black text-white flex items-center gap-3">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+                                </svg>
+                                คิวงานปัจจุบัน
+                            </h2>
+                            <p class="text-gray-400 text-sm mt-1">ระบบจะประมวลผลทีละ 1 รายการเพื่อประสิทธิภาพสูงสุด</p>
+                        </div>
+                        <div class="bg-gray-800/80 px-4 py-2 rounded-xl border border-gray-700 flex items-center gap-2">
+                            <span class="text-xs font-bold text-gray-500 uppercase">Total Tasks</span>
+                            <span class="text-lg font-black text-white" id="queueCount">0</span>
+                        </div>
+                    </div>
+                    
+                    <div id="queueList" class="space-y-4 max-h-[600px] overflow-y-auto pr-2 pb-4">
+                    </div>
+                    
+                    <div id="emptyQueueState" class="h-64 flex flex-col items-center justify-center text-center">
+                        <div class="w-24 h-24 mb-6 relative opacity-20">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
+                                <line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line>
+                                <line x1="2" y1="12" x2="22" y2="12"></line><line x1="2" y1="7" x2="7" y2="7"></line>
+                                <line x1="2" y1="17" x2="7" y2="17"></line><line x1="17" y1="17" x2="22" y2="17"></line>
+                                <line x1="17" y1="7" x2="22" y2="7"></line>
+                            </svg>
+                        </div>
+                        <h4 class="text-xl font-bold text-gray-400 mb-2">ยังไม่มีงานในคิว</h4>
+                        <p class="text-gray-600 text-sm max-w-sm">ใส่ลิงก์และกด "เพิ่มลงคิวเลย" ระบบจะทำการดาวน์โหลดและบันทึกลงเครื่องอัตโนมัติ</p>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+        
+        <footer class="mt-20 text-center border-t border-gray-800/50 pt-8 pb-4">
+            <p class="text-gray-600 text-xs font-medium tracking-widest">POWERED BY PYTHON FLASK & YT-DLP V11.0 • ADOBE PREMIERE PRO COMPATIBLE</p>
+            <p class="text-gray-700 text-[10px] mt-2">H.264 High Profile • AAC-LC • Rec.709 Color Space</p>
+        </footer>
+    </div>
+
+    <div id="toastContainer"></div>
+
+    <script>
+        // -----------------------------------------
+        // 1. Toast Notification System
+        // -----------------------------------------
+        class ToastManager {
+            constructor(containerId) {
+                this.container = document.getElementById(containerId);
+            }
+            
+            show(message, type = 'info', duration = 4000) {
+                const toast = document.createElement('div');
+                toast.className = `toast ${type} toast-enter`;
+                
+                let iconStr = '';
+                if(type === 'success') iconStr = `<svg class="w-6 h-6 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+                else if(type === 'error') iconStr = `<svg class="w-6 h-6 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+                else if(type === 'warning') iconStr = `<svg class="w-6 h-6 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>`;
+                else iconStr = `<svg class="w-6 h-6 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+
+                toast.innerHTML = `
+                    ${iconStr}
+                    <div class="flex-1">
+                        <p class="text-sm text-white">${message}</p>
+                    </div>
+                    <button onclick="this.parentElement.remove()" class="text-gray-400 hover:text-white transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                `;
+
+                this.container.appendChild(toast);
+
+                setTimeout(() => {
+                    if (toast.parentElement) {
+                        toast.style.opacity = '0';
+                        toast.style.transform = 'translateX(50px)';
+                        toast.style.transition = 'all 0.3s ease';
+                        setTimeout(() => toast.remove(), 300);
+                    }
+                }, duration);
+            }
+        }
+        const toaster = new ToastManager('toastContainer');
+
+        // -----------------------------------------
+        // 2. Confetti Particle System
+        // -----------------------------------------
+        function fireConfetti() {
+            const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
+            const container = document.createElement('div');
+            container.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;pointer-events:none;z-index:99999;';
+            document.body.appendChild(container);
+
+            for (let i = 0; i < 100; i++) {
+                const particle = document.createElement('div');
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                particle.style.position = 'absolute';
+                particle.style.width = Math.random() * 10 + 5 + 'px';
+                particle.style.height = Math.random() * 10 + 5 + 'px';
+                particle.style.backgroundColor = color;
+                particle.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                particle.style.left = '50%';
+                particle.style.top = '100%';
+                
+                const angle = Math.random() * Math.PI + Math.PI;
+                const velocity = 15 + Math.random() * 15;
+                const vx = Math.cos(angle) * velocity;
+                let vy = Math.sin(angle) * velocity;
+                
+                container.appendChild(particle);
+
+                let x = window.innerWidth / 2;
+                let y = window.innerHeight;
+                let opacity = 1;
+
+                function animate() {
+                    vy += 0.5;
+                    x += vx; y += vy;
+                    opacity -= 0.01;
+                    particle.style.transform = `translate(${x - window.innerWidth/2}px, ${y - window.innerHeight}px) rotate(${x}deg)`;
+                    particle.style.opacity = opacity;
+                    if (opacity > 0) requestAnimationFrame(animate);
+                    else particle.remove();
+                }
+                requestAnimationFrame(animate);
+            }
+            setTimeout(() => container.remove(), 4000);
+        }
+
+        // -----------------------------------------
+        // 3. ✂️ TIMECODE TRIMMER CONTROLLER
+        // -----------------------------------------
+        const trimmerController = {
+            isEnabled: false,
+
+            toggle() {
+                const checkbox = document.getElementById('trimToggleCheckbox');
+                checkbox.checked = !checkbox.checked;
+                this.onToggleChange(checkbox.checked);
+            },
+
+            onToggleChange(enabled) {
+                this.isEnabled = enabled;
+                const body = document.getElementById('trimmerBody');
+                const icon = document.getElementById('trimmerIcon');
+                const statusText = document.getElementById('trimmerStatusText');
+
+                if (enabled) {
+                    body.classList.remove('hidden');
+                    icon.classList.remove('bg-gray-800', 'border-gray-700');
+                    icon.classList.add('bg-amber-500/20', 'border-amber-500/40');
+                    icon.querySelector('svg').classList.remove('text-gray-400');
+                    icon.querySelector('svg').classList.add('text-amber-400');
+                    statusText.textContent = 'เปิดใช้งาน — ระบุช่วงเวลาด้านล่าง';
+                    statusText.classList.remove('text-gray-500');
+                    statusText.classList.add('text-amber-400');
+                } else {
+                    body.classList.add('hidden');
+                    icon.classList.add('bg-gray-800', 'border-gray-700');
+                    icon.classList.remove('bg-amber-500/20', 'border-amber-500/40');
+                    icon.querySelector('svg').classList.add('text-gray-400');
+                    icon.querySelector('svg').classList.remove('text-amber-400');
+                    statusText.textContent = 'ตัดเฉพาะส่วนที่ต้องการ';
+                    statusText.classList.add('text-gray-500');
+                    statusText.classList.remove('text-amber-400');
+                    document.getElementById('trimStart').value = '';
+                    document.getElementById('trimEnd').value = '';
+                    this.updateBar();
+                }
+            },
+
+            parseTime(str) {
+                if (!str || str.trim() === '') return null;
+                const parts = str.trim().split(':');
+                try {
+                    if (parts.length === 3) return parseInt(parts[0]) * 3600 + parseInt(parts[1]) * 60 + parseFloat(parts[2]);
+                    if (parts.length === 2) return parseInt(parts[0]) * 60 + parseFloat(parts[1]);
+                    return parseFloat(parts[0]);
+                } catch(e) { return null; }
+            },
+
+            formatTime(seconds) {
+                if (seconds === null || isNaN(seconds)) return '';
+                const h = Math.floor(seconds / 3600);
+                const m = Math.floor((seconds % 3600) / 60);
+                const s = Math.floor(seconds % 60);
+                if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+                return `${m}:${String(s).padStart(2, '0')}`;
+            },
+
+            formatInput(el) {
+                const secs = this.parseTime(el.value);
+                if (secs !== null) el.value = this.formatTime(secs);
+                this.updateBar();
+            },
+
+            onInputChange() {
+                this.updateBar();
+            },
+
+            updateBar() {
+                const startVal = document.getElementById('trimStart').value;
+                const endVal = document.getElementById('trimEnd').value;
+                const startSec = this.parseTime(startVal);
+                const endSec = this.parseTime(endVal);
+                const label = document.getElementById('trimDurationLabel');
+                const bar = document.getElementById('trimBarFill');
+
+                if (startSec === null && endSec === null) {
+                    label.textContent = '— ยังไม่ได้ระบุช่วงเวลา —';
+                    bar.style.left = '0%';
+                    bar.style.width = '30%';
+                    bar.style.opacity = '0.3';
+                    return;
+                }
+
+                bar.style.opacity = '1';
+
+                if (startSec !== null && endSec === null) {
+                    label.textContent = `เริ่มตั้งแต่ ${this.formatTime(startSec)} → จบ`;
+                    bar.style.left = '20%';
+                    bar.style.width = '80%';
+                    return;
+                }
+
+                if (startSec === null && endSec !== null) {
+                    label.textContent = `ตั้งแต่ต้น → ${this.formatTime(endSec)}`;
+                    bar.style.left = '0%';
+                    bar.style.width = '60%';
+                    return;
+                }
+
+                if (endSec <= startSec) {
+                    label.textContent = '⚠ เวลาสิ้นสุดต้องมากกว่าเวลาเริ่มต้น';
+                    label.style.color = '#f87171';
+                    bar.style.left = '0%';
+                    bar.style.width = '0%';
+                    return;
+                }
+
+                label.style.color = '';
+                const duration = endSec - startSec;
+                const mins = Math.floor(duration / 60);
+                const secs = Math.floor(duration % 60);
+                const durationStr = mins > 0 ? `${mins}น ${secs}ว` : `${secs} วินาที`;
+                label.textContent = `ช่วง ${this.formatTime(startSec)} → ${this.formatTime(endSec)} (${durationStr})`;
+
+                const totalEstimate = Math.max(endSec * 1.3, 60);
+                const leftPct = Math.min((startSec / totalEstimate) * 100, 85);
+                const widthPct = Math.min(((endSec - startSec) / totalEstimate) * 100, 100 - leftPct);
+                bar.style.left = `${leftPct}%`;
+                bar.style.width = `${Math.max(widthPct, 4)}%`;
+            },
+
+            getValues() {
+                if (!this.isEnabled) return { start_time: null, end_time: null };
+                
+                const startSec = this.parseTime(document.getElementById('trimStart').value);
+                const endSec = this.parseTime(document.getElementById('trimEnd').value);
+
+                if (startSec !== null && endSec !== null && endSec <= startSec) {
+                    toaster.show("เวลาสิ้นสุดต้องมากกว่าเวลาเริ่มต้น!", "error");
+                    return null;
+                }
+
+                return {
+                    start_time: startSec !== null ? document.getElementById('trimStart').value : null,
+                    end_time: endSec !== null ? document.getElementById('trimEnd').value : null
+                };
+            }
+        };
+
+        // -----------------------------------------
+        // 4. Application Controller
+        // -----------------------------------------
+        const socket = io();
+        
+        const appController = {
+            currentInfo: null,
+            tasksCount: 0,
+            
+            toggleFormat(format) {
+                const resWrapper = document.getElementById('resWrapper');
+                if (format === 'mp3' || (this.currentInfo && this.currentInfo.is_playlist)) {
+                    resWrapper.style.opacity = '0.3';
+                    resWrapper.style.pointerEvents = 'none';
+                } else {
+                    resWrapper.style.opacity = '1';
+                    resWrapper.style.pointerEvents = 'auto';
+                }
+            },
+
+            async handleFetchInfo() {
+                const urlInput = document.getElementById('urlInput');
+                const url = urlInput.value.trim();
+                
+                if (!url) {
+                    toaster.show("กรุณาวางลิงก์ YouTube ก่อนทำการดึงข้อมูล", "error");
+                    urlInput.focus();
+                    return;
+                }
+                if (!url.includes('youtube.com') && !url.includes('youtu.be')) {
+                    toaster.show("รองรับเฉพาะลิงก์จาก YouTube เท่านั้น", "error");
+                    return;
+                }
+
+                this.setLoadingState(true);
+                
+                try {
+                    const res = await fetch('/get_info', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({url})
+                    });
+                    
+                    if (!res.ok) throw new Error(await res.text());
+                    
+                    this.currentInfo = await res.json();
+                    this.renderPreview();
+                    
+                    if(this.currentInfo.is_playlist) {
+                        toaster.show(`พบ Playlist: มีจำนวนทั้งหมด ${this.currentInfo.entries.length} คลิป`, "success");
+                    } else {
+                        toaster.show("ดึงข้อมูลสำเร็จ! กรุณาเลือกคุณภาพและกดเพิ่มลงคิว", "success");
+                    }
+                    
+                } catch (error) {
+                    let errMsg = "ไม่สามารถดึงข้อมูลได้ โปรดลองอีกครั้ง";
+                    try { errMsg = JSON.parse(error.message).error; } catch(e){}
+                    toaster.show(errMsg, "error");
+                } finally {
+                    this.setLoadingState(false);
+                }
+            },
+
+            renderPreview() {
+                document.getElementById('welcomeState').classList.add('hidden');
+                const preview = document.getElementById('previewArea');
+                
+                preview.classList.remove('animate-item');
+                void preview.offsetWidth;
+                preview.classList.add('animate-item');
+                preview.classList.remove('hidden');
+
+                document.getElementById('trimToggleCheckbox').checked = false;
+                trimmerController.onToggleChange(false);
+
+                if (this.currentInfo.is_playlist) {
+                    document.getElementById('badgeType').innerText = "PLAYLIST";
+                    document.getElementById('badgeType').className = "bg-purple-600 text-white text-[10px] font-bold px-2 py-1 rounded shadow-md uppercase";
+                    document.getElementById('pTitle').innerText = this.currentInfo.playlist_title;
+                    document.getElementById('pUploader').innerText = `วิดีโอทั้งหมด ${this.currentInfo.entries.length} รายการ`;
+                    document.getElementById('pThumb').src = "https://images.unsplash.com/photo-1611162617474-5b21e879e113?q=80&w=1000&auto=format&fit=crop";
+
+                    document.getElementById('pRes').innerHTML = '<option value="best">คุณภาพสูงสุดอัตโนมัติ</option>';
+                    if(document.getElementById('playlistQualityNote')) document.getElementById('playlistQualityNote').classList.remove('hidden');
+                    if(document.getElementById('queueActionBtn')) document.getElementById('queueActionBtn').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg> โหลดทั้ง Playlist`;
+
+                    document.getElementById('trimmerSection').style.opacity = '0.4';
+                    document.getElementById('trimmerSection').style.pointerEvents = 'none';
+                    document.getElementById('trimmerSection').title = 'Timecode Trimmer ไม่รองรับโหมด Playlist';
+
+                } else {
+                    document.getElementById('badgeType').innerText = "VIDEO";
+                    document.getElementById('badgeType').className = "bg-red-600 text-white text-[10px] font-bold px-2 py-1 rounded shadow-md uppercase";
+                    document.getElementById('pThumb').src = this.currentInfo.thumbnail;
+                    document.getElementById('pTitle').innerText = this.currentInfo.title;
+                    document.getElementById('pUploader').innerText = this.currentInfo.uploader;
+                    
+                    const resList = document.getElementById('pRes');
+                    resList.innerHTML = this.currentInfo.resolutions.map(r => {
+                        let label = `${r}p`;
+                        if (r >= 2160) label = `4K Ultra HD (${r}p)`;
+                        else if (r >= 1440) label = `2K Quad HD (${r}p)`;
+                        else if (r >= 1080) label = `Full HD (${r}p)`;
+                        return `<option value="${r}">${label}</option>`;
+                    }).join('');
+                    
+                    if (resList.innerHTML === "") {
+                        resList.innerHTML = '<option value="best">คุณภาพสูงสุดอัตโนมัติ (Best Available)</option>';
+                    }
+                    if(document.getElementById('playlistQualityNote')) document.getElementById('playlistQualityNote').classList.add('hidden');
+                    if(document.getElementById('queueActionBtn')) document.getElementById('queueActionBtn').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg> เพิ่มลงคิวเลย`;
+
+                    document.getElementById('trimmerSection').style.opacity = '1';
+                    document.getElementById('trimmerSection').style.pointerEvents = 'auto';
+                    document.getElementById('trimmerSection').title = '';
+                }
+
+                document.querySelector('input[value="mp4"]').checked = true;
+                this.toggleFormat('mp4');
+            },
+
+            async handleAddToQueue() {
+                if (!this.currentInfo) return;
+
+                const format = document.querySelector('input[name="formatRadio"]:checked').value;
+                const resolution = document.getElementById('pRes').value;
+                document.getElementById('emptyQueueState').classList.add('hidden');
+
+                const trimValues = trimmerController.getValues();
+                if (trimValues === null) return;
+
+                if (this.currentInfo.is_playlist) {
+                    const btn = document.getElementById('queueActionBtn');
+                    if(btn) { btn.disabled = true; btn.innerText = "กำลังนำเข้าระบบคิว..."; }
+                    
+                    let addedCount = 0;
+                    for (const entry of this.currentInfo.entries) {
+                        try {
+                            const payload = { url: entry.url, title: entry.title, format: format, resolution: 'best', start_time: null, end_time: null };
+                            const res = await fetch('/add_to_queue', {
+                                method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
+                            });
+                            if (res.ok) {
+                                const data = await res.json();
+                                uiManager.createQueueCard(data.task_id, payload.title, format, 'best', null, null);
+                                this.tasksCount++;
+                                document.getElementById('queueCount').innerText = this.tasksCount;
+                                addedCount++;
+                            }
+                        } catch(e) {}
+                    }
+                    toaster.show(`เพิ่มเข้าคิวสำเร็จทั้งหมด ${addedCount} รายการ!`, "success");
+                    document.getElementById('urlInput').value = '';
+                    if(btn) { btn.disabled = false; this.renderPreview(); }
+
+                } else {
+                    const payload = {
+                        url: document.getElementById('urlInput').value,
+                        title: this.currentInfo.title,
+                        format: format,
+                        resolution: resolution,
+                        start_time: trimValues.start_time,
+                        end_time: trimValues.end_time
+                    };
+
+                    try {
+                        const res = await fetch('/add_to_queue', {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify(payload)
+                        });
+                        
+                        if (!res.ok) throw new Error(await res.text());
+                        
+                        const data = await res.json();
+
+                        uiManager.createQueueCard(data.task_id, payload.title, format, payload.resolution, payload.start_time, payload.end_time);
+                        
+                        this.tasksCount++;
+                        document.getElementById('queueCount').innerText = this.tasksCount;
+
+                        if (trimValues.start_time || trimValues.end_time) {
+                            const startLabel = trimValues.start_time || 'ต้น';
+                            const endLabel = trimValues.end_time || 'จบ';
+                            toaster.show(`✂️ ตัดช่วง ${startLabel} → ${endLabel} | "${payload.title.substring(0, 25)}..."`, "warning", 5000);
+                        } else {
+                            toaster.show(`เพิ่ม "${payload.title.substring(0, 30)}..." ลงคิวเรียบร้อย!`, "info");
+                        }
+                        
+                        document.getElementById('urlInput').value = '';
+                        
+                    } catch (error) {
+                        let errMsg = "เกิดข้อผิดพลาดในการเพิ่มลงคิว";
+                        try { errMsg = JSON.parse(error.message).error; } catch(e){}
+                        toaster.show(errMsg, "error");
+                    }
+                }
+            },
+
+            async cancelTask(taskId) {
+                try {
+                    const res = await fetch('/cancel_task', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({ task_id: taskId })
+                    });
+                    
+                    if(res.ok) {
+                        const el = document.getElementById(`task-${taskId}`);
+                        if(el) {
+                            el.style.opacity = '0.5';
+                            document.getElementById(`badge-${taskId}`).innerText = "CANCELLING...";
+                            const btn = document.getElementById(`cancel-btn-${taskId}`);
+                            if(btn) btn.style.display = 'none';
+                        }
+                        toaster.show("ส่งคำสั่งยกเลิกงานสำเร็จ", "info");
+                    }
+                } catch(e) {
+                    toaster.show("ไม่สามารถยกเลิกงานได้", "error");
+                }
+            },
+
+            setLoadingState(isLoading) {
+                const btnText = document.getElementById('fetchBtnText');
+                const btnIcon = document.getElementById('fetchBtnIcon');
+                const spinner = document.getElementById('fetchBtnSpinner');
+                const btn = document.getElementById('fetchBtn');
+                
+                if (isLoading) {
+                    btnText.innerText = "กำลังดึง...";
+                    btnIcon.classList.add('hidden');
+                    spinner.classList.remove('hidden');
+                    btn.disabled = true;
+                    btn.classList.add('opacity-80', 'cursor-not-allowed');
+                } else {
+                    btnText.innerText = "วิเคราะห์ลิงก์";
+                    btnIcon.classList.remove('hidden');
+                    spinner.classList.add('hidden');
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-80', 'cursor-not-allowed');
+                }
+            }
+        };
+
+        // -----------------------------------------
+        // 5. UI Manager
+        // -----------------------------------------
+        const uiManager = {
+            createQueueCard(id, title, format, res, startTime, endTime) {
+                const isVideo = format === 'mp4';
+                const formatColor = isVideo ? 'blue' : 'emerald';
+                const formatIcon = isVideo 
+                    ? `<svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>`
+                    : `<svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/></svg>`;
+                
+                const metaText = isVideo ? `${res === 'best' ? 'Auto HD' : res+'p'} • H.264+AAC` : '320kbps MP3';
+
+                const hasTrim = startTime || endTime;
+                const trimBadgeHtml = hasTrim ? `
+                    <div class="flex items-center gap-1.5 mt-1.5 bg-amber-500/10 border border-amber-500/25 px-2 py-1 rounded-lg w-fit">
+                        <svg class="w-3 h-3 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z"/>
+                        </svg>
+                        <span class="text-[10px] font-bold text-amber-400 font-mono tracking-wider">${startTime || '0:00'} → ${endTime || 'END'}</span>
+                    </div>
+                ` : '';
+
+                const html = `
+                    <div id="task-${id}" class="glass-hover bg-gray-800/40 p-5 rounded-2xl border border-gray-700/60 transition-all duration-300 relative overflow-hidden group">
+                        <div id="bg-prog-${id}" class="absolute left-0 top-0 bottom-0 bg-${formatColor}-900/20 w-0 transition-all duration-500 z-0"></div>
+                        
+                        <div class="relative z-10">
+                            <div class="flex gap-4 items-start mb-4">
+                                <div class="w-10 h-10 rounded-xl bg-${formatColor}-500/20 flex items-center justify-center border border-${formatColor}-500/30 shrink-0">
+                                    ${formatIcon}
+                                </div>
+                                
+                                <div class="flex-1 min-w-0">
+                                    <p class="font-bold text-gray-100 text-sm md:text-base truncate" title="${title}">${title}</p>
+                                    <div class="flex items-center gap-2 mt-1">
+                                        <span class="text-[10px] bg-gray-900 text-gray-400 px-2 py-0.5 rounded border border-gray-700 uppercase tracking-wider">${format}</span>
+                                        <span class="text-[10px] text-gray-500">${metaText}</span>
+                                    </div>
+                                    ${trimBadgeHtml}
+                                </div>
+                                
+                                <div class="flex flex-col items-end gap-2 shrink-0">
+                                    <div id="badge-${id}" class="text-[10px] font-bold bg-gray-900 text-gray-500 px-3 py-1.5 rounded-lg border border-gray-700 uppercase tracking-widest shadow-inner">
+                                        QUEUED
+                                    </div>
+                                    <button id="cancel-btn-${id}" onclick="appController.cancelTask('${id}')" title="ยกเลิกคิวนี้" class="text-red-400 hover:text-white bg-red-900/30 hover:bg-red-600 transition-colors p-1.5 rounded border border-red-500/30">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="w-full bg-gray-900 h-2.5 rounded-full overflow-hidden mb-2 border border-gray-800 shadow-inner">
+                                <div id="bar-${id}" class="bg-gradient-to-r from-${formatColor}-600 to-${formatColor}-400 h-full w-0 transition-all duration-300 relative">
+                                    <div class="absolute top-0 bottom-0 left-0 right-0 bg-white/20 w-full animate-pulse"></div>
+                                </div>
+                            </div>
+
+                            <div class="flex justify-between items-center text-xs font-medium">
+                                <div class="flex items-center gap-2">
+                                    <span id="spinner-${id}" class="hidden w-3 h-3 border-2 border-gray-500 border-t-white rounded-full animate-spin"></span>
+                                    <span id="status-${id}" class="text-gray-400">กำลังรอคิวประมวลผล...</span>
+                                </div>
+                                <span id="percent-${id}" class="text-gray-300 font-mono tracking-widest">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                document.getElementById('queueList').insertAdjacentHTML('afterbegin', html);
+            },
+
+            updateTaskStatus(msg) {
+                const id = msg.task_id;
+                const el = document.getElementById(`task-${id}`);
+                if (!el) return;
+
+                const statusEl = document.getElementById(`status-${id}`);
+                const percentEl = document.getElementById(`percent-${id}`);
+                const barEl = document.getElementById(`bar-${id}`);
+                const badgeEl = document.getElementById(`badge-${id}`);
+                const spinnerEl = document.getElementById(`spinner-${id}`);
+                const bgProgEl = document.getElementById(`bg-prog-${id}`);
+                const cancelBtn = document.getElementById(`cancel-btn-${id}`);
+
+                if(msg.status !== 'Starting...' && !msg.status.includes('Cancelled') && cancelBtn) {
+                    cancelBtn.style.display = 'none';
+                }
+
+                if (msg.status.includes('Cancelled')) {
+                    el.classList.add('task-completed');
+                    badgeEl.innerText = "CANCELLED";
+                    badgeEl.className = "text-[10px] font-bold bg-gray-800 text-gray-500 px-3 py-1.5 rounded-lg border border-gray-600 uppercase tracking-widest line-through";
+                    statusEl.innerText = "ผู้ใช้สั่งยกเลิกรายการนี้แล้ว";
+                    statusEl.classList.replace('text-gray-400', 'text-gray-600');
+                    barEl.style.width = '0%'; 
+                    bgProgEl.style.width = '0%';
+                    if(spinnerEl) spinnerEl.classList.add('hidden');
+                    return;
+                }
+
+                let statusText = msg.status;
+                if (msg.speed && msg.speed !== 'N/A') statusText += ` • ${msg.speed}`;
+                if (msg.eta && msg.eta !== 'N/A') statusText += ` • เหลือเวลา: ${msg.eta}`;
+                
+                statusEl.innerText = statusText;
+                percentEl.innerText = msg.progress + '%';
+                barEl.style.width = msg.progress + '%';
+                bgProgEl.style.width = msg.progress + '%';
+                
+                if (msg.status.includes('Downloading')) {
+                    badgeEl.innerText = "DOWNLOADING";
+                    badgeEl.className = "text-[10px] font-bold bg-blue-900/50 text-blue-300 px-3 py-1.5 rounded-lg border border-blue-500/50 uppercase tracking-widest shadow-[0_0_10px_rgba(59,130,246,0.3)] glow-active";
+                    spinnerEl.classList.remove('hidden');
+                    statusEl.classList.replace('text-gray-400', 'text-blue-300');
+                }
+                else if (msg.status.includes('Processing') || msg.status.includes('Encoding')) {
+                    badgeEl.innerText = "ENCODING";
+                    badgeEl.className = "text-[10px] font-bold bg-purple-900/50 text-purple-300 px-3 py-1.5 rounded-lg border border-purple-500/50 uppercase tracking-widest";
+                    barEl.classList.replace('from-blue-600', 'from-purple-600');
+                    barEl.classList.replace('to-blue-400', 'to-purple-400');
+                    statusEl.innerText = "กำลังเข้ารหัสเป็น H.264+AAC (Adobe Compatible)...";
+                }
+                else if (msg.status === 'Finished') {
+                    el.classList.add('task-completed');
+                    
+                    badgeEl.innerText = "COMPLETED";
+                    badgeEl.className = "text-[10px] font-bold bg-emerald-900/60 text-emerald-300 px-3 py-1.5 rounded-lg border border-emerald-500/60 uppercase tracking-widest";
+                    
+                    spinnerEl.classList.add('hidden');
+                    statusEl.innerHTML = `<span class="text-emerald-400 flex items-center gap-1"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> ดาวน์โหลดเสร็จสมบูรณ์ — พร้อมใช้งานกับ Premiere Pro</span>`;
+                    
+                    barEl.style.width = '100%';
+                    barEl.className = "bg-gradient-to-r from-emerald-500 to-emerald-400 h-full w-full transition-all duration-300";
+                    
+                    fireConfetti();
+                    toaster.show(`ดาวน์โหลดเสร็จสมบูรณ์! กำลังบันทึกไฟล์...`, "success");
+                    this.triggerAutoDownload(msg.filename);
+                }
+                else if (msg.status.includes('Error')) {
+                    badgeEl.innerText = "FAILED";
+                    badgeEl.className = "text-[10px] font-bold bg-red-900/50 text-red-300 px-3 py-1.5 rounded-lg border border-red-500/50 uppercase tracking-widest";
+                    spinnerEl.classList.add('hidden');
+                    statusEl.classList.replace('text-gray-400', 'text-red-400');
+                    barEl.className = "bg-red-500 h-full transition-all duration-300";
+                    toaster.show("เกิดข้อผิดพลาดในการประมวลผลคิว", "error");
+                }
+            },
+
+            triggerAutoDownload(filename) {
+                const a = document.createElement('a');
+                a.href = `/download_file/${encodeURIComponent(filename)}`;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            },
+
+            clearCompletedTasks() {
+                const completed = document.querySelectorAll('.task-completed');
+                if (completed.length === 0) {
+                    toaster.show("ยังไม่มีคิวที่เสร็จสมบูรณ์ หรือ ยกเลิก ให้ล้างครับ", "info");
+                    return;
+                }
+                
+                completed.forEach(el => {
+                    el.style.opacity = '0';
+                    el.style.transform = 'scale(0.95)';
+                    setTimeout(() => el.remove(), 300);
+                });
+
+                appController.tasksCount -= completed.length;
+                document.getElementById('queueCount').innerText = appController.tasksCount;
+                
+                if (appController.tasksCount === 0) {
+                    setTimeout(() => {
+                        document.getElementById('emptyQueueState').classList.remove('hidden');
+                    }, 350);
+                }
+                toaster.show(`ล้างประวัติที่เสร็จแล้ว ${completed.length} รายการ`, "success");
+            }
+        };
+
+        // -----------------------------------------
+        // 6. Socket Event Listeners
+        // -----------------------------------------
+        socket.on('connect', () => {
+            console.log("Connected to Ultimate YT Master V11.0!");
+            toaster.show("เชื่อมต่อกับเซิร์ฟเวอร์สำเร็จ", "success", 2000);
+        });
+
+        socket.on('disconnect', () => {
+            toaster.show("การเชื่อมต่อขาดหาย กำลังเชื่อมต่อใหม่...", "warning");
+        });
+
+        socket.on('update_status', function(msg) {
+            uiManager.updateTaskStatus(msg);
+        });
+
+        document.getElementById('urlInput').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                appController.handleFetchInfo();
+            }
+        });
+        
+    </script>
+</body>
+</html>

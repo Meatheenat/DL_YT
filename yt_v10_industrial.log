@@ -1,0 +1,25 @@
+2026-04-02 22:14:50,272 | INFO     | [MainThread  ] | ✅ FFmpeg Engine Ready
+2026-04-02 22:14:50,275 | INFO     | [JobQueue    ] | 📡 ระบบคิว V10.2 พร้อมทำงาน...
+2026-04-02 22:14:50,276 | INFO     | [Janitor     ] | 🧹 ภารโรงอัจฉริยะ V10.2 เริ่มปฏิบัติงาน...
+2026-04-02 22:14:50,276 | ERROR    | [Janitor     ] | Janitor Error: type object 'AppConfig' has no attribute 'BASE_ROOT'
+2026-04-02 22:15:04,350 | INFO     | [Thread-40 (process_request_thread)] | Check Space: 999.00 GB (Unlocked)
+2026-04-02 22:15:04,351 | INFO     | [Thread-40 (process_request_thread)] | ➕ เพิ่มคิว: 17868e6e
+2026-04-02 22:15:04,351 | INFO     | [JobQueue    ] | [17868e6e] 🚀 เริ่มรันงาน: Jujutsu Kaisen - Opening 3 【Ao No Sumika】 4K 60FPS Creditless | CC
+2026-04-02 22:15:19,761 | INFO     | [JobQueue    ] | [17868e6e] ✅ สำเร็จ: Jujutsu Kaisen - Opening 3 【Ao No Sumika】 4K 60FPS Creditless   CC.mp4
+2026-04-02 22:15:20,397 | INFO     | [Thread-58 (process_request_thread)] | 🧨 ระเบิดไฟล์สำเร็จ: Jujutsu Kaisen - Opening 3 【Ao No Sumika】 4K 60FPS Creditless   CC.mp4
+2026-04-02 22:15:28,790 | INFO     | [Thread-62 (process_request_thread)] | Check Space: 999.00 GB (Unlocked)
+2026-04-02 22:15:28,791 | INFO     | [Thread-62 (process_request_thread)] | ➕ เพิ่มคิว: 0f4f42fb
+2026-04-02 22:15:28,791 | INFO     | [JobQueue    ] | [0f4f42fb] 🚀 เริ่มรันงาน: Honkai: Star Rail EP: Proi Proi
+2026-04-02 22:15:48,735 | INFO     | [JobQueue    ] | [0f4f42fb] ✅ สำเร็จ: Honkai  Star Rail EP  Proi Proi.mp4
+2026-04-02 22:15:49,055 | INFO     | [Thread-79 (process_request_thread)] | 🧨 ระเบิดไฟล์สำเร็จ: Honkai  Star Rail EP  Proi Proi.mp4
+2026-04-03 11:25:56,679 | INFO     | [MainThread  ] | ✅ FFmpeg Engine Ready
+2026-04-03 11:25:56,699 | INFO     | [JobQueue    ] | 📡 ระบบคิว V10.2 พร้อมทำงาน...
+2026-04-03 11:25:56,702 | INFO     | [Janitor     ] | 🧹 ภารโรงอัจฉริยะ V10.2 เริ่มปฏิบัติงาน...
+2026-04-03 11:25:56,705 | ERROR    | [Janitor     ] | Janitor Error: type object 'AppConfig' has no attribute 'BASE_ROOT'
+2026-04-03 11:28:10,679 | INFO     | [Thread-22 (process_request_thread)] | Check Space: 999.00 GB (Unlocked)
+2026-04-03 11:28:10,683 | INFO     | [Thread-22 (process_request_thread)] | ➕ เพิ่มคิว: ef96b2ef
+2026-04-03 11:28:10,684 | INFO     | [JobQueue    ] | [ef96b2ef] 🚀 เริ่มรันงาน: Jujutsu Kaisen - Opening 3 【Ao No Sumika】 4K 60FPS Creditless | CC
+2026-04-03 11:29:46,876 | INFO     | [JobQueue    ] | [ef96b2ef] ✅ สำเร็จ: Jujutsu Kaisen - Opening 3 【Ao No Sumika】 4K 60FPS Creditless   CC.mp4
+2026-04-03 11:29:47,801 | INFO     | [Thread-50 (process_request_thread)] | 🧨 ระเบิดไฟล์สำเร็จ: Jujutsu Kaisen - Opening 3 【Ao No Sumika】 4K 60FPS Creditless   CC.mp4
+2026-04-03 11:45:56,829 | ERROR    | [Janitor     ] | Janitor Error: type object 'AppConfig' has no attribute 'BASE_ROOT'
+2026-04-03 12:05:56,944 | ERROR    | [Janitor     ] | Janitor Error: type object 'AppConfig' has no attribute 'BASE_ROOT'
